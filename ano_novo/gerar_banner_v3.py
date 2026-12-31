@@ -3,7 +3,7 @@
 ela dentro de um arco dourado à direita e o texto em coluna à esquerda.
 A foto é só recortada: o rosto não é alterado.
 
-Uso: python3 ano_novo/gerar_banner_v3.py  ->  gera ano_novo/feliz_2027_v3.png
+Uso: python3 ano_novo/gerar_banner_v3.py  ->  gera ano_novo/feliz_2027_post.png e feliz_2027_story.png
 """
 import math
 import os
@@ -15,10 +15,12 @@ from gerar_banner import BASE, estrela, fonte, gradiente_v, ouro, preenche_ouro,
 from gerar_banner_v2 import fogos_claro, texto_espacado
 
 W, H = 1080, 1350
-OUT = os.path.join(BASE, "feliz_2027_v3.png")
+OUT = {"post": os.path.join(BASE, "feliz_2027_post.png"), "story": os.path.join(BASE, "feliz_2027_story.png")}
+TAMANHO = {"post": (1080, 1350), "story": (1080, 1920)}
 
 MARROM = (70, 50, 38)
 MENSAGEM = ["Que este novo ano", "traga saúde, paz,", "amor e muitas", "bênçãos para todos nós."]
+MENSAGEM_STORY = ["Que este novo ano traga saúde, paz,", "amor e muitas bênçãos para todos nós."]
 
 
 def arco_mask(x0, y0, x1, y1, inset=0):
@@ -72,7 +74,10 @@ def glitter(img, area, n, seed):
     preenche_ouro(img, m)
 
 
-def main():
+def main(fmt="post"):
+    global W, H
+    W, H = TAMANHO[fmt]
+    story = fmt == "story"
     img = gradiente_v(W, H, [(0, (251, 246, 236)), (0.5, (244, 234, 216)), (1, (232, 216, 188))]).convert("RGBA")
     # bokeh champanhe
     rnd = random.Random(2)
@@ -86,7 +91,7 @@ def main():
     cortina(img)
 
     # ---------- arco dourado à direita ----------
-    ax0, ay0, ax1, ay1 = 495, 300, 1045, 1300
+    ax0, ay0, ax1, ay1 = (270, 690, 810, 1590) if story else (495, 300, 1045, 1300)
     s = Image.new("RGBA", img.size, (0, 0, 0, 0))
     s.putalpha(arco_mask(ax0, ay0, ax1, ay1).filter(ImageFilter.GaussianBlur(20)).point(lambda v: v * 0.35))
     img.alpha_composite(s, (10, 14))
@@ -111,7 +116,7 @@ def main():
     a = p.getchannel("A").point(lambda v: 0 if v < 40 else v)
     p.putalpha(a)
     p = p.crop(a.getbbox())
-    alt = 900
+    alt = 800 if story else 900
     p = p.resize((int(p.width * alt / p.height), alt), Image.LANCZOS)
     cx = (ax0 + ax1) // 2
     px, py = cx - p.width // 2, ay1 - alt - 30
@@ -122,6 +127,28 @@ def main():
     # glitter no chão do arco (por cima dos pés só de leve)
     glitter(img, (ax0 + 20, ay1 - 120, ax1 - 20, ay1 - 14), 260, 12)
 
+    if story:
+        texto_story(img)
+    else:
+        texto_post(img)
+    img.convert("RGB").save(OUT[fmt], quality=95)
+    print("gerado:", OUT[fmt])
+
+
+def texto_story(img):
+    tx = W // 2
+    texto_ouro(img, (tx, 330), "Feliz", fonte("GreatVibes-Regular.ttf", 150), brilho=False)
+    texto_espacado(img, (tx, 435), "ANO NOVO", fonte("Montserrat.ttf", 42, 300), MARROM, 14)
+    texto_ouro(img, (tx, 565), "2027", fonte("PlayfairDisplay.ttf", 175, 800), brilho=False)
+    f_m = fonte("PlayfairDisplay-Italic.ttf", 38, 500)
+    for i, linha in enumerate(MENSAGEM_STORY):
+        ImageDraw.Draw(img).text((tx, 1645 + i * 50), linha, font=f_m, fill=MARROM, anchor="mm")
+    for sx, sy, r in [(250, 330, 16), (830, 310, 14), (150, 900, 18), (930, 1050, 16), (120, 1400, 14), (960, 1500, 18)]:
+        estrela(img, sx, sy, r)
+    glitter(img, (0, 1730, W, H), 700, 5)
+
+
+def texto_post(img):
     # ---------- texto à esquerda ----------
     tx = 260
     texto_ouro(img, (tx, 445), "Feliz", fonte("GreatVibes-Regular.ttf", 150), brilho=False)
@@ -142,9 +169,7 @@ def main():
         estrela(img, sx, sy, r)
     glitter(img, (0, 1180, 480, H), 420, 5)
 
-    img.convert("RGB").save(OUT, quality=95)
-    print("gerado:", OUT)
-
 
 if __name__ == "__main__":
-    main()
+    main("post")
+    main("story")
