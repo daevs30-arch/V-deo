@@ -74,6 +74,34 @@ def glitter(img, area, n, seed):
     preenche_ouro(img, m)
 
 
+NOME = "Kelly da Harpa"
+INSTAGRAM = "@kellydaharpa"
+
+
+def ic_instagram(tam):
+    m = Image.new("L", (200, 200), 0)
+    d = ImageDraw.Draw(m)
+    d.rounded_rectangle((14, 14, 186, 186), 52, outline=255, width=18)
+    d.ellipse((58, 58, 142, 142), outline=255, width=18)
+    d.ellipse((140, 42, 162, 64), fill=255)
+    return m.resize((tam, tam), Image.LANCZOS)
+
+
+def assinatura(img, cx, y_nome, y_insta, tam_nome=48, tam_insta=32, cor_nome=MARROM, cor_insta=MARROM):
+    """Nome + @ do Instagram com ícone, centralizados em cx."""
+    d = ImageDraw.Draw(img)
+    if y_nome is not None:
+        d.text((cx, y_nome), NOME, font=fonte("PlayfairDisplay.ttf", tam_nome, 700), fill=cor_nome, anchor="mm")
+    f = fonte("Montserrat.ttf", tam_insta, 600)
+    ic = ic_instagram(int(tam_insta * 1.15))
+    larg = ic.width + 12 + f.getlength(INSTAGRAM)
+    x0 = cx - larg / 2
+    cam = Image.new("RGBA", ic.size, (*cor_insta, 0))
+    cam.putalpha(ic)
+    img.alpha_composite(cam, (int(x0), int(y_insta - ic.height / 2)))
+    d.text((x0 + ic.width + 12, y_insta), INSTAGRAM, font=f, fill=cor_insta, anchor="lm")
+
+
 def destaque_ouro(img, xy, txt, f):
     """Texto dourado mais escuro, com contorno marrom e sombra: lê bem no fundo claro."""
     from gerar_banner import gradiente_v as gv
@@ -111,7 +139,7 @@ def main(fmt="post"):
     cortina(img)
 
     # ---------- arco dourado à direita ----------
-    ax0, ay0, ax1, ay1 = (270, 690, 810, 1590) if story else (495, 300, 1045, 1300)
+    ax0, ay0, ax1, ay1 = (270, 640, 810, 1480) if story else (495, 300, 1045, 1300)
     s = Image.new("RGBA", img.size, (0, 0, 0, 0))
     s.putalpha(arco_mask(ax0, ay0, ax1, ay1).filter(ImageFilter.GaussianBlur(20)).point(lambda v: v * 0.35))
     img.alpha_composite(s, (10, 14))
@@ -136,7 +164,7 @@ def main(fmt="post"):
     a = p.getchannel("A").point(lambda v: 0 if v < 40 else v)
     p.putalpha(a)
     p = p.crop(a.getbbox())
-    alt = 800 if story else 900
+    alt = 740 if story else 900
     p = p.resize((int(p.width * alt / p.height), alt), Image.LANCZOS)
     cx = (ax0 + ax1) // 2
     px, py = cx - p.width // 2, ay1 - alt - 30
@@ -157,15 +185,29 @@ def main(fmt="post"):
 
 def texto_story(img):
     tx = W // 2
-    texto_ouro(img, (tx, 330), "Feliz", fonte("GreatVibes-Regular.ttf", 150), brilho=False)
-    texto_espacado(img, (tx, 435), "ANO NOVO", fonte("Montserrat.ttf", 42, 300), MARROM, 14)
-    texto_ouro(img, (tx, 565), "2027", fonte("PlayfairDisplay.ttf", 175, 800), brilho=False)
+    texto_ouro(img, (tx, 300), "Feliz", fonte("GreatVibes-Regular.ttf", 150), brilho=False)
+    texto_espacado(img, (tx, 405), "ANO NOVO", fonte("Montserrat.ttf", 42, 300), MARROM, 14)
+    texto_ouro(img, (tx, 525), "2027", fonte("PlayfairDisplay.ttf", 165, 800), brilho=False)
+    # plaquinha dourada com o nome, na base do arco
+    pw, ph, py0 = 470, 84, 1480 - 42
+    pm = Image.new("L", img.size, 0)
+    ImageDraw.Draw(pm).rounded_rectangle((tx - pw // 2, py0, tx + pw // 2, py0 + ph), 42, fill=255)
+    sh = Image.new("RGBA", img.size, (60, 35, 10, 0))
+    sh.putalpha(pm.filter(ImageFilter.GaussianBlur(10)).point(lambda v: v * 0.45))
+    img.alpha_composite(sh, (0, 8))
+    pl = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    pl.paste(gradiente_v(pw, ph, [(0, (236, 200, 120)), (0.5, (200, 152, 64)), (1, (176, 128, 48))]), (tx - pw // 2, py0))
+    pl.putalpha(pm)
+    img.alpha_composite(pl)
+    ImageDraw.Draw(img).rounded_rectangle((tx - pw // 2 + 5, py0 + 5, tx + pw // 2 - 5, py0 + ph - 5), 37, outline=(255, 240, 200), width=2)
+    ImageDraw.Draw(img).text((tx, py0 + ph // 2), NOME, font=fonte("PlayfairDisplay.ttf", 50, 700), fill=(255, 252, 244), anchor="mm")
+    assinatura(img, tx, None, 1572, tam_insta=34)
     f_m = fonte("PlayfairDisplay-Italic.ttf", 38, 500)
     for i, linha in enumerate(MENSAGEM_STORY):
-        ImageDraw.Draw(img).text((tx, 1645 + i * 50), linha, font=f_m, fill=MARROM, anchor="mm")
-    for sx, sy, r in [(250, 330, 16), (830, 310, 14), (150, 900, 18), (930, 1050, 16), (120, 1400, 14), (960, 1500, 18)]:
+        ImageDraw.Draw(img).text((tx, 1632 + i * 48), linha, font=f_m, fill=MARROM, anchor="mm")
+    for sx, sy, r in [(250, 330, 16), (830, 310, 14), (150, 900, 18), (930, 1050, 16), (120, 1300, 14), (960, 1400, 18)]:
         estrela(img, sx, sy, r)
-    glitter(img, (0, 1730, W, H), 700, 5)
+    glitter(img, (0, 1740, W, H), 700, 5)
 
 
 def texto_post(img):
@@ -182,12 +224,13 @@ def texto_post(img):
     f_m = fonte("PlayfairDisplay-Italic.ttf", 37, 500)
     for i, linha in enumerate(MENSAGEM):
         ImageDraw.Draw(img).text((tx, 865 + i * 54), linha, font=f_m, fill=MARROM, anchor="mm")
-    destaque_ouro(img, (tx, 1128), "Feliz 2027!", fonte("GreatVibes-Regular.ttf", 96))
+    destaque_ouro(img, (tx, 1108), "Feliz 2027!", fonte("GreatVibes-Regular.ttf", 96))
+    assinatura(img, tx, 1196, 1250)
 
     # estrelinhas e glitter
     for sx, sy, r in [(90, 360, 16), (430, 380, 12), (450, 1210, 18), (1050, 250, 14)]:
         estrela(img, sx, sy, r)
-    glitter(img, (0, 1180, 480, H), 420, 5)
+    glitter(img, (0, 1275, 480, H), 300, 5)
 
 
 if __name__ == "__main__":
