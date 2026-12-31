@@ -13,6 +13,7 @@ from pathlib import Path
 from legenda import gerar_ass
 
 FPS = 60
+AQ = 48000 // FPS   # amostras de áudio por quadro
 W, H = 720, 1280
 FADE = 0.3          # fusão das imagens
 ZOOM_CORTE = 1.06   # aproximação alternada, disfarça o pulo dos cortes
@@ -35,12 +36,14 @@ def main():
     p.add_argument("original")
     p.add_argument("pasta", type=Path)
     p.add_argument("saida")
-    p.add_argument("--ganho", type=float, default=-12, help="ganho da trilha em dB")
+    p.add_argument("--ganho", type=float, default=-7.5, help="ganho da trilha em dB")
     p.add_argument("--previa", action="store_true", help="codificação rápida")
     a = p.parse_args()
 
-    q = lambda t: round(t * FPS) / FPS  # alinha áudio e vídeo ao mesmo quadro
-    cortes = [(q(c["s"]), q(c["e"])) for c in json.loads((a.pasta / "cortes.json").read_text())]
+    # cortes em número inteiro de quadros: áudio e vídeo de cada trecho têm a mesma duração
+    quadros = [(round(c["s"] * FPS), round(c["e"] * FPS))
+               for c in json.loads((a.pasta / "cortes.json").read_text())]
+    cortes = [(s / FPS, e / FPS) for s, e in quadros]
     imagens = json.loads((a.pasta / "imagens.json").read_text())
     total = sum(e - s for s, e in cortes)
     n = len(cortes)
@@ -50,14 +53,15 @@ def main():
          f"[0:a]aresample=48000,asplit={n}" + "".join(f"[t{i}]" for i in range(n))]
     perto, mudou = False, 0.0
     for i, (s, e) in enumerate(cortes):
+        qs, qe = quadros[i]
         t = novo_tempo(s, cortes)
         if i and t - mudou >= 4:  # cortes muito próximos não trocam o enquadramento
             perto, mudou = not perto, t
         z = ZOOM_CORTE if perto else 1
         zw, zh = round(W * z / 2) * 2, round(H * z / 2) * 2
-        f.append(f"[s{i}]trim={s - .5 / FPS:.5f}:{e - .5 / FPS:.5f},setpts=PTS-STARTPTS,"
+        f.append(f"[s{i}]trim=start_frame={qs}:end_frame={qe},setpts=PTS-STARTPTS,"
                  f"scale={zw}:{zh}:flags=lanczos,crop={W}:{H}:(iw-ow)/2:(ih-oh)*0.3,setsar=1[v{i}]")
-        f.append(f"[t{i}]atrim={s:.5f}:{e:.5f},asetpts=PTS-STARTPTS,"
+        f.append(f"[t{i}]atrim=start_sample={qs * AQ}:end_sample={qe * AQ},asetpts=PTS-STARTPTS,"
                  f"afade=t=in:d=0.01,afade=t=out:st={e - s - .01:.5f}:d=0.01[a{i}]")
     f.append("".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[base0][voz]")
 
