@@ -1,19 +1,20 @@
-"""Gera a legenda dinâmica .ass (720x1280) no tempo do vídeo editado:
+"""Gera a legenda dinâmica .ass (coordenadas em 720x1280) no tempo do vídeo editado:
 tudo em maiúsculas, palavra-chave maior, amarela, em linha própria e com "pop"."""
 import re
 from pathlib import Path
 
 from PIL import ImageFont
 
-FONTE = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
+FONTE = str(Path(__file__).parent / "fontes" / "Anton-Regular.ttf")
 CX, CY = 360, 909         # centro do bloco (71% da altura)
-TAM, TAM_CHAVE = 54, 82   # corpo da letra em px
+TAM, TAM_CHAVE = 62, 100   # corpo da letra em px
 LARG, LARG_CHAVE = 568, 596   # larguras máximas; o pop de 108% ainda cabe na tela
 ESP = 0.6                 # espaço extra entre letras
 JUNTA = 0.30              # intervalo menor que isto é fechado, para não piscar
 MINIMO = 0.45
-CORPO_ASS = 1.211         # o ASS mede a altura da linha, não o corpo
-CAPITULAR = 0.727         # altura da maiúscula / corpo
+CORPO_ASS = 1.733         # o ASS mede a altura da linha, não o corpo
+CAPITULAR = 0.859         # altura da maiúscula / corpo
+DESVIO = 0.107            # quanto a maiúscula fica abaixo do centro da linha / corpo
 POP = r"\fscx80\fscy80\t(0,110,\fscx108\fscy108)\t(110,200,\fscx100\fscy100)"
 
 CAB = """[Script Info]
@@ -26,8 +27,8 @@ YCbCr Matrix: TV.709
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: N,Inter ExtraBold,65,&H00FFFFFF,&H00FFFFFF,&H00181210,&H80000000,0,0,0,0,100,100,0.6,0,1,5,2,5,0,0,0,1
-Style: C,Inter ExtraBold,99,&H003CC8FF,&H003CC8FF,&H00181210,&H80000000,0,0,0,0,100,100,0.6,0,1,6,3,5,0,0,0,1
+Style: N,Anton,65,&H00FFFFFF,&H00FFFFFF,&H00181210,&H80000000,0,0,0,0,100,100,0.6,0,1,5,2,5,0,0,0,1
+Style: C,Anton,99,&H003CC8FF,&H003CC8FF,&H00181210,&H80000000,0,0,0,0,100,100,0.6,0,1,6,3,5,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -108,7 +109,7 @@ def gerar_ass(legenda, cortes, novo_tempo, destino):
     out = []
     for s, e, b in ev:
         for txt, chave, tam, y in linhas_do_bloco(b):
-            tag = rf"\pos({CX},{y:.1f})\fs{tam * CORPO_ASS:.1f}" + (POP if chave else "")
+            tag = rf"\pos({CX},{y - DESVIO * tam:.1f})\fs{tam * CORPO_ASS:.1f}" + (POP if chave else "")
             out.append(f"Dialogue: {int(chave)},{_t(s)},{_t(e)},{'C' if chave else 'N'},,0,0,0,,{{{tag}}}{txt}\n")
     Path(destino).write_text(CAB + "".join(out), encoding="utf-8")
     return [(s, e, b["texto"]) for s, e, b in ev]
