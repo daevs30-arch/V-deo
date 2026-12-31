@@ -74,6 +74,26 @@ def glitter(img, area, n, seed):
     preenche_ouro(img, m)
 
 
+def destaque_ouro(img, xy, txt, f):
+    """Texto dourado mais escuro, com contorno marrom e sombra: lê bem no fundo claro."""
+    from gerar_banner import gradiente_v as gv
+    m = Image.new("L", img.size, 0)
+    ImageDraw.Draw(m).text(xy, txt, font=f, fill=255, anchor="mm")
+    borda = Image.new("L", img.size, 0)
+    ImageDraw.Draw(borda).text(xy, txt, font=f, fill=255, anchor="mm", stroke_width=3)
+    s = Image.new("RGBA", img.size, (60, 35, 10, 0))
+    s.putalpha(borda.filter(ImageFilter.GaussianBlur(6)).point(lambda v: v * 0.45))
+    img.alpha_composite(s, (2, 5))
+    b = Image.new("RGBA", img.size, (96, 62, 24, 0))
+    b.putalpha(borda)
+    img.alpha_composite(b)
+    bb = m.getbbox()
+    c = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    c.paste(gv(bb[2] - bb[0], bb[3] - bb[1], [(0, (246, 214, 130)), (0.5, (204, 152, 56)), (1, (236, 192, 100))]), bb[:2])
+    c.putalpha(m)
+    img.alpha_composite(c)
+
+
 def main(fmt="post"):
     global W, H
     W, H = TAMANHO[fmt]
@@ -162,7 +182,7 @@ def texto_post(img):
     f_m = fonte("PlayfairDisplay-Italic.ttf", 37, 500)
     for i, linha in enumerate(MENSAGEM):
         ImageDraw.Draw(img).text((tx, 865 + i * 54), linha, font=f_m, fill=MARROM, anchor="mm")
-    texto_ouro(img, (tx, 1135), "Feliz 2027!", fonte("GreatVibes-Regular.ttf", 76), brilho=False)
+    destaque_ouro(img, (tx, 1128), "Feliz 2027!", fonte("GreatVibes-Regular.ttf", 96))
 
     # estrelinhas e glitter
     for sx, sy, r in [(90, 360, 16), (430, 380, 12), (450, 1210, 18), (1050, 250, 14)]:
