@@ -120,7 +120,7 @@ def main():
         f.append("[vz1][mus2]amix=inputs=2:normalize=0:duration=first[mix]")
     else:
         f.append(f"[voz]afade=t=in:d=0.3,afade=t=out:st={total - 1:.4f}:d=1[mix]")
-    f.append("[mix]volume=-0.8dB,alimiter=limit=0.8:level=0:latency=1[af]")
+    f.append(f"[mix]volume={0 if voz.exists() and not trilha.exists() else -0.8}dB,alimiter=limit=0.8:level=0:latency=1[af]")
 
     enc = ["-preset", "veryfast", "-crf", "24"] if a.previa else ["-preset", "fast", "-crf", "20"]
     subprocess.run(["ffmpeg", "-v", "error", "-stats", "-y", *ent, "-filter_complex", ";".join(f),
