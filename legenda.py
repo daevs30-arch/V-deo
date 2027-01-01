@@ -67,7 +67,9 @@ def linhas_do_bloco(b):
     ls = []
     for s, chave in partes:
         if chave:
-            ls.append((s, True, min(TAM_CHAVE, TAM_CHAVE * LARG_CHAVE / _larg(s, TAM_CHAVE))))
+            cabe = lambda x: min(TAM_CHAVE, TAM_CHAVE * LARG_CHAVE / _larg(x, TAM_CHAVE))
+            # nome comprido vai em duas linhas grandes em vez de uma miúda
+            ls += [(x, True, cabe(x)) for x in (_quebra(s) if cabe(s) < 0.75 * TAM_CHAVE else [s])]
         elif s:
             ls += [(x, False, min(TAM, TAM * LARG / _larg(x, TAM))) for x in _quebra(s)]
     # espaço entre linhas conta acento em cima, cedilha embaixo e a folga do pop
