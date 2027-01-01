@@ -110,7 +110,7 @@ def main():
         print(f"{im['arquivo']}: {ini:.2f}-{fim:.2f}s")
     ass = a.pasta / "legenda.ass"
     gerar_ass(json.loads((a.pasta / "legenda.json").read_text()), cortes, novo_tempo, ass)
-    f.append(f"[base{len(imagens)}]ass={ass}:fontsdir={Path(__file__).resolve().parent / 'fontes'},format=yuv420p[vf]")
+    f.append(f"[base{len(imagens)}]ass={ass}:fontsdir={Path(__file__).resolve().parent / 'fontes'},fade=t=out:st={total - .5:.3f}:d=0.5,format=yuv420p[vf]")
 
     if trilha.exists():  # a trilha cede um pouco quando há voz e some no fim
         f.append("[voz]asplit[vz1][vz2]")
